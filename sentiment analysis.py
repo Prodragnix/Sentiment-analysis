@@ -1,15 +1,17 @@
 import requests
-import json
-import time
 import os
 from colorama import Fore, Style
 from config import SENTIMENT_API_KEY
-print('\n')
-print(f'{Fore.YELLOW}='*60)
-print(f'{Fore.MAGENTA}WELCOME TO THE SENTIMENT ANALYSIS')
-print(f'{Fore.YELLOW}='*60)
 
 clear =lambda:os.system('clear')
+clear()
+print('\n')
+print(f'{Fore.YELLOW}='*67)
+message=f'''{Fore.MAGENTA}{Style.BRIGHT}                  WELCOME TO SENTIMENT ANALYSIS!
+    This program will identify the emotion of the inputed text.'''
+print(message)
+print(f'{Fore.YELLOW}='*67)
+
 
 API_URL = "https://router.huggingface.co/hf-inference/models/cardiffnlp/twitter-roberta-base-sentiment"
 
@@ -18,40 +20,25 @@ headers = {
     "Content-Type": "application/json"
 }
 
-def ask_hf(text, retries=3):
+def ask_hf(text):
     payload = {"inputs": text}
 
-    for attempt in range(retries):
-        try:
-            response = requests.post(API_URL, headers=headers, json=payload, timeout=60)
-
-            if response.status_code == 503:
-                print(f"{Fore.RED}Model loading… retrying")
-                time.sleep(5)
-                continue
-
-            if response.status_code == 200:
-                return response.json()
-
+    try:
+        response = requests.post(API_URL, headers=headers, json=payload, timeout=60)
+        if response.status_code == 200:
+            return response.json()
+        else:
             raise RuntimeError(f"{Fore.RED}HF ERROR {response.status_code}: {response.text}")
-
-        except requests.exceptions.Timeout:
-            if attempt < retries - 1:
-                print(f"{Fore.RED}Timeout… retrying")
-                time.sleep(2)
-            else:
-                raise
-
+    except requests.exceptions.Timeout:
+        print(f'{Fore.RED}TIMEOUT! Retry later!')
 def main():
     while True:
-        text = input(f"\n{Fore.BLUE}Enter text to analyze sentiment (press 'exit' to quit):\n{Fore.YELLOW}")
+        text = input(f"\n{Fore.BLUE}{Style.BRIGHT}Enter text to analyze sentiment (press 'exit' to quit):\n{Style.RESET_ALL}")
         if text=='exit':
             print(f'{Fore.BLUE}BYE!\n{Style.RESET_ALL}This project uses Twitter Roberta base sentiment API from Hugging Face.')
-            exit()
-
+            break
         try:
             raw = ask_hf(text)
-
             preds = raw[0]  
             best = max(preds, key=lambda x: x["score"])
             if best['label']=='LABEL_0':
@@ -61,10 +48,8 @@ def main():
             elif best['label']=='LABEL_2':
                 word=f'{Fore.GREEN}Positive'
             else:
-                print(f'{Fore.RED}ERROR')
-                exit()
-
-
+                print(f'{Fore.RED}ERROR!')
+                break
             print(f"{Fore.CYAN}\nSentiment:", word)
             print(f"{Fore.CYAN}Confidence:{Fore.YELLOW}", round(best["score"] * 100, 2), "%")
             next=input(f'{Fore.MAGENTA}Please press ENTER to continue.')
@@ -72,7 +57,6 @@ def main():
                 clear()
             else:
                 clear()
-
         except Exception as e:
             print(f"{Fore.RED}ERROR:", e)
 
